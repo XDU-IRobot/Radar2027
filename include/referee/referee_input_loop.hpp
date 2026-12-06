@@ -83,7 +83,8 @@ struct RefereeInputLoopRuntime {
 };
 
 template <typename SerialReferee, typename InfoWaveReferee, typename EnemyKeyReceiverT, typename RadarCommandSenderT,
-          typename UiUserSenderT, typename MapRobotRelayT, typename DoubleDebuffFallbackT>
+          typename UiUserSenderT, typename SentryEnemyInfoSenderT, typename MapRobotRelayT,
+          typename DoubleDebuffFallbackT>
 struct RefereeInputLoopServices {
   SerialPort &serial;
   TcpClient &info_wave_tcp;
@@ -99,6 +100,7 @@ struct RefereeInputLoopServices {
   EnemyKeyReceiverT &enemy_level2_key_receiver;
   RadarCommandSenderT &radar_command_sender;
   UiUserSenderT &ui_user_sender;
+  SentryEnemyInfoSenderT &sentry_enemy_info_sender;
   MapRobotRelayT &map_robot_relay;
   DoubleDebuffFallbackT &double_debuff_fallback;
   RefereeTxScheduler &tx_scheduler;
@@ -135,12 +137,13 @@ struct RefereeInputPollPlan {
 };
 
 template <typename SerialReferee, typename InfoWaveReferee, typename EnemyKeyReceiverT, typename RadarCommandSenderT,
-          typename UiUserSenderT, typename MapRobotRelayT, typename DoubleDebuffFallbackT>
+          typename UiUserSenderT, typename SentryEnemyInfoSenderT, typename MapRobotRelayT,
+          typename DoubleDebuffFallbackT>
 class RefereeInputLoopRunner {
  public:
   using Services =
       RefereeInputLoopServices<SerialReferee, InfoWaveReferee, EnemyKeyReceiverT, RadarCommandSenderT, UiUserSenderT,
-                               MapRobotRelayT, DoubleDebuffFallbackT>;
+                               SentryEnemyInfoSenderT, MapRobotRelayT, DoubleDebuffFallbackT>;
   using Clock = RefereeInputLoopRuntime::Clock;
 
   RefereeInputLoopRunner(RefereeInputLoopRuntime &runtime, Services &services, RefereeInputLoopState &state)
@@ -518,6 +521,7 @@ class RefereeInputLoopRunner {
       services_.map_robot_relay.ProcessPeriodic();
     }
     services_.ui_user_sender.ProcessPeriodic();
+    services_.sentry_enemy_info_sender.ProcessPeriodic();
     services_.radar_command_sender.ProcessPending(services_.serial_referee.data());
     // 放在密钥验证之后：`0x0301` FIFO 内让更稀缺的 `password_cmd=2` 先占位。
     services_.double_debuff_fallback.ProcessPeriodic(services_.serial_referee.data());
@@ -635,7 +639,8 @@ class RefereeInputLoopRunner {
  * @tparam DoubleDebuffFallbackT 双倍易伤保底机制类型
  */
 template <typename SerialReferee, typename InfoWaveReferee, typename EnemyKeyReceiverT, typename RadarCommandSenderT,
-          typename UiUserSenderT, typename MapRobotRelayT, typename DoubleDebuffFallbackT>
+          typename UiUserSenderT, typename SentryEnemyInfoSenderT, typename MapRobotRelayT,
+          typename DoubleDebuffFallbackT>
 void RunSerialInfoWaveAndKeyTcpLoop(SerialPort &serial, TcpClient &info_wave_tcp, TcpClient &enemy_level1_key_tcp,
                                     TcpClient &enemy_level2_key_tcp, SerialReferee &serial_referee,
                                     InfoWaveReferee &info_wave_referee, ReplayInputSource *serial_replay,
@@ -644,6 +649,7 @@ void RunSerialInfoWaveAndKeyTcpLoop(SerialPort &serial, TcpClient &info_wave_tcp
                                     EnemyKeyReceiverT &enemy_level1_key_receiver,
                                     EnemyKeyReceiverT &enemy_level2_key_receiver,
                                     RadarCommandSenderT &radar_command_sender, UiUserSenderT &ui_user_sender,
+                                    SentryEnemyInfoSenderT &sentry_enemy_info_sender,
                                     MapRobotRelayT &map_robot_relay, DoubleDebuffFallbackT &double_debuff_fallback,
                                     RefereeTxScheduler &tx_scheduler, radar::log::BinaryLogStore &raw_log_store,
                                     const std::atomic<bool> &running) {
@@ -660,7 +666,8 @@ void RunSerialInfoWaveAndKeyTcpLoop(SerialPort &serial, TcpClient &info_wave_tcp
                                           enemy_level1_input_is_file, enemy_level2_input_is_file);
   auto services =
       detail::RefereeInputLoopServices<SerialReferee, InfoWaveReferee, EnemyKeyReceiverT, RadarCommandSenderT,
-                                       UiUserSenderT, MapRobotRelayT, DoubleDebuffFallbackT>{serial,
+                                       UiUserSenderT, SentryEnemyInfoSenderT, MapRobotRelayT,
+                                       DoubleDebuffFallbackT>{serial,
                                                               info_wave_tcp,
                                                               enemy_level1_key_tcp,
                                                               enemy_level2_key_tcp,
@@ -674,6 +681,7 @@ void RunSerialInfoWaveAndKeyTcpLoop(SerialPort &serial, TcpClient &info_wave_tcp
                                                               enemy_level2_key_receiver,
                                                               radar_command_sender,
                                                               ui_user_sender,
+                                                              sentry_enemy_info_sender,
                                                               map_robot_relay,
                                                               double_debuff_fallback,
                                                               tx_scheduler,
@@ -681,7 +689,7 @@ void RunSerialInfoWaveAndKeyTcpLoop(SerialPort &serial, TcpClient &info_wave_tcp
                                                               running};
   detail::RefereeInputLoopState state(serial.is_open());
   detail::RefereeInputLoopRunner<SerialReferee, InfoWaveReferee, EnemyKeyReceiverT, RadarCommandSenderT, UiUserSenderT,
-                                 MapRobotRelayT, DoubleDebuffFallbackT>
+                                 SentryEnemyInfoSenderT, MapRobotRelayT, DoubleDebuffFallbackT>
       runner(runtime, services, state);
   runner.Run();
 }

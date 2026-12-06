@@ -94,6 +94,11 @@ constexpr const char *kEnemyKeySimulatorBindAddress = "0.0.0.0";
 /// `0x0305` 最小发送间隔。
 constexpr int kMapRobotMinSendIntervalMs = 200;
 
+/// 雷达向己方哨兵点对点转发对方位置/血量的总开关。
+constexpr bool kSentryEnemyInfoEnabled = true;
+/// 雷达向哨兵转发对方位置/血量的最小发送间隔。
+constexpr int kSentryEnemyInfoSendIntervalMs = 100;
+
 /// 临时联调：固定 `0x0305` 全部己方机器人坐标，验证选手端地图显示链路。
 constexpr bool kMapRobotUseFixedAllyRobotPositions = false;
 /// 临时固定的己方机器人坐标，顺序为重装工程、保留位、3 号步兵、4 号步兵、保留位、哨兵，单位 cm。

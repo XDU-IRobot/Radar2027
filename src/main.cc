@@ -17,6 +17,7 @@
 #include "include/referee/map_robot_relay.hpp"
 #include "include/referee/replay_input_source.hpp"
 #include "include/referee/radar_decision_tree.hpp"
+#include "include/referee/radar_to_sentry_sender.hpp"
 #include "include/referee/referee_input_loop.hpp"
 #include "include/referee/referee_tx_scheduler.hpp"
 #include "include/referee/serial_connection_log.hpp"
@@ -89,6 +90,8 @@ int main() {
     radar::referee::RadarDecisionTree<kRevision> radar_decision_tree(radar_command_sender);
     radar::referee::DoubleDebuffFallback<kRevision> double_debuff_fallback(radar_command_sender, run_log_root);
     radar::referee::MapRobotRelay<kRevision> relay(tx_scheduler, run_log_root);
+    radar::referee::RadarToSentrySender<kRevision> radar_to_sentry_sender(radar_command_sender, tx_scheduler,
+                                                                          run_log_root);
     radar::referee::EnemyKeyReceiver<kRevision> enemy_level1_key_receiver(
         "enemy_level1_key", radar::config::kEnemyLevel1KeyTcpServerPort, radar_command_sender, run_log_root);
     radar::referee::EnemyKeyReceiver<kRevision> enemy_level2_key_receiver(
@@ -163,6 +166,7 @@ int main() {
     info_wave_referee.AttachCallback([&](rm::u16 cmd_id, rm::u8 seq) {
       ui_user1_sender.ProcessInfoWave(cmd_id, info_wave_referee.data());
       relay.ProcessInfoWaveTcp(cmd_id, seq, info_wave_referee);
+      radar_to_sentry_sender.ProcessInfoWave(cmd_id, info_wave_referee.data());
     });
 
     // 主循环统一负责接收、处理、发送与自动重连。
@@ -175,7 +179,8 @@ int main() {
                                                    enemy_level2_key_replay_source ? &*enemy_level2_key_replay_source
                                                                                   : nullptr,
                                                    enemy_level1_key_receiver, enemy_level2_key_receiver,
-                                                   radar_command_sender, ui_user1_sender, relay, double_debuff_fallback,
+                                                   radar_command_sender, ui_user1_sender, radar_to_sentry_sender, relay,
+                                                   double_debuff_fallback,
                                                    tx_scheduler, raw_log_store, g_running);
 
     return 0;
