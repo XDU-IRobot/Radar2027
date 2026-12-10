@@ -213,6 +213,22 @@ struct Drone2Hero {
   u8 cmd_shooting;
 };
 
+/// 己方各兵种装甲板受击位置（哨兵聚合后通过 `0x0301/0x0209` 发雷达）
+struct AllyArmorHitPosition {
+  i16 heavyengineer_1_hit_x;  // 重装工程
+  i16 heavyengineer_1_hit_y;
+  i16 reserved_1_hit_x;  // 保留位（旧工程），恒 0
+  i16 reserved_1_hit_y;
+  i16 standard_3_hit_x;  // 3 号步兵
+  i16 standard_3_hit_y;
+  i16 standard_4_hit_x;  // 4 号步兵
+  i16 standard_4_hit_y;
+  i16 reserved_2_hit_x;  // 保留位（旧空中），恒 0
+  i16 reserved_2_hit_y;
+  i16 sentry_7_hit_x;  // 哨兵
+  i16 sentry_7_hit_y;
+};
+
 struct UILayer {
   enum class Operation : u8 {
     None = 0,
@@ -424,6 +440,7 @@ struct RefereeSubCmdId {
   // 云台手大吊射
   constexpr static u16 kHero2Drone = 0x0207;
   constexpr static u16 kDrone2Hero = 0x0208;
+  constexpr static u16 kAllyArmorHitPosition = 0x0209;
   // UI
   constexpr static u16 kUILayer = 0x0100;
   constexpr static u16 kUIFigure1 = 0x0101;
@@ -463,6 +480,7 @@ struct MapRobotPosition {
 };
 
 static_assert(sizeof(AllyRobotPosition) == 40, "0x0200 payload size must remain 40 bytes");
+static_assert(sizeof(AllyArmorHitPosition) == 24, "0x0209 payload size must remain 24 bytes");
 static_assert(sizeof(EnemyRobotPosition) == 48, "0x0201 payload size must remain 48 bytes");
 static_assert(sizeof(EnemyRobotHP) == 12, "0x0202 payload size must remain 12 bytes");
 static_assert(sizeof(EnemyRobotProjectileAllowance) == 10, "0x0203 payload size must remain 10 bytes");
@@ -500,6 +518,8 @@ DEFINE_TYPE_TO_CMD(AllRadarInfo, AllRadarInfo)
 DEFINE_TYPE_TO_CMD(Hero2Drone, Hero2Drone)
 
 DEFINE_TYPE_TO_CMD(Drone2Hero, Drone2Hero)
+
+DEFINE_TYPE_TO_CMD(AllyArmorHitPosition, AllyArmorHitPosition)
 
 DEFINE_TYPE_TO_CMD(UILayer, UILayer)
 
@@ -540,6 +560,7 @@ struct RefereeSubProtocol {
   struct EnemyRobotBuff enemy_robot_buff{};                                 // 0x0205
   struct Hero2Drone hero_2_drone{};
   struct Drone2Hero drone_2_hero{};
+  struct AllyArmorHitPosition ally_armor_hit_position{};                     // 0x0209
   struct SentryCMD sentry_cmd{};                                            // 0x0120
   struct RadarCMD radar_cmd{};                                              // 0x0121
 };
@@ -557,6 +578,7 @@ struct RefereeSubProtocolMemoryMap {
        {RefereeSubCmdId::kAllRadarInfo, offsetof(RefereeSubProtocol, enemy_robot_HP)},
        {RefereeSubCmdId::kHero2Drone, offsetof(RefereeSubProtocol, hero_2_drone)},
        {RefereeSubCmdId::kDrone2Hero, offsetof(RefereeSubProtocol, drone_2_hero)},
+       {RefereeSubCmdId::kAllyArmorHitPosition, offsetof(RefereeSubProtocol, ally_armor_hit_position)},
        {RefereeSubCmdId::kSentryCMD, offsetof(RefereeSubProtocol, sentry_cmd)},
        {RefereeSubCmdId::kRadarCMD, offsetof(RefereeSubProtocol, radar_cmd)}});
   static MAPBOX_ETERNAL_CONSTEXPR const auto mapSize = mapbox::eternal::map<u16, usize>(
@@ -570,6 +592,7 @@ struct RefereeSubProtocolMemoryMap {
        {RefereeSubCmdId::kEnemyRobotBuff, sizeof(RefereeSubProtocol::enemy_robot_buff)},
        {RefereeSubCmdId::kHero2Drone, sizeof(RefereeSubProtocol::hero_2_drone)},
        {RefereeSubCmdId::kDrone2Hero, sizeof(RefereeSubProtocol::drone_2_hero)},
+       {RefereeSubCmdId::kAllyArmorHitPosition, sizeof(RefereeSubProtocol::ally_armor_hit_position)},
        {RefereeSubCmdId::kSentryCMD, sizeof(RefereeSubProtocol::sentry_cmd)},
        {RefereeSubCmdId::kRadarCMD, sizeof(RefereeSubProtocol::radar_cmd)}});
 };
