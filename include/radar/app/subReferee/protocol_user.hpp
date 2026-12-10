@@ -513,6 +513,10 @@ DEFINE_TYPE_TO_CMD(UIFigure7, UIFigure7)
 
 DEFINE_TYPE_TO_CMD(UICharacter, UICharacter)
 
+DEFINE_TYPE_TO_CMD(SentryCMD, SentryCMD)
+
+DEFINE_TYPE_TO_CMD(RadarCMD, RadarCMD)
+
 // 单独处理 MapRobotPosition（值不同）
 template <>
 struct TypeToCmd<MapRobotPosition> {

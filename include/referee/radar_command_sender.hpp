@@ -29,18 +29,6 @@
 #define RADAR_DEFAULT_LOG_DIR "test/logs"
 #endif
 
-namespace rm::device {
-
-/**
- * @brief 为 `RadarCMD` 指定子命令码映射
- */
-template <>
-struct TypeToCmd<RadarCMD> {
-  static constexpr u16 value = RefereeSubCmdId::kRadarCMD;
-};
-
-}  // namespace rm::device
-
 namespace radar::referee {
 
 /// `radar_cmd` 初始值。
